@@ -1,0 +1,77 @@
+version: '3.9'
+
+networks:
+  entorno_net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  jupyter_data:
+
+services:
+
+  nginx:
+    build: ./nginx
+    container_name: nginx_web
+    ports:
+      - "8080:80"
+    networks:
+      - entorno_net
+    restart: always
+
+  nodejs:
+    build: ./nodejs
+    container_name: nodejs_api
+    ports:
+      - "3000:3000"
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    depends_on:
+      - postgres
+    networks:
+      - entorno_net
+    restart: always
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: postgres_db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - entorno_net
+    restart: always
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: pgadmin_ui
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD}
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+    networks:
+      - entorno_net
+    restart: always
+
+  jupyterlab:
+    build: ./jupyter
+    container_name: jupyter_lab
+    environment:
+      JUPYTER_TOKEN: ${JUPYTER_TOKEN}
+    ports:
+      - "8888:8888"
+    volumes:
+      - jupyter_data:/home/jovyan/work
+    networks:
+      - entorno_net
+    restart: always
